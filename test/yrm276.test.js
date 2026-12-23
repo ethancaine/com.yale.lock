@@ -145,3 +145,32 @@ test('observer accepts only its current node session and never writable capabili
   assert.equal(writable.state.reads, 0);
   assert.equal(writable.state.available, false);
 });
+
+test('manual events coalesce into a status read and cannot supply a lock state', async () => {
+  for (const name of ['NOTIFICATION', 'ALARM']) {
+    const {device, state} = fixture();
+    const events = new EventEmitter();
+    const node = await device.homey.zwave.getNode();
+    node.CommandClass['COMMAND_CLASS_' + name] = events;
+    device.homey.zwave.getNode = async () => node;
+    let run;
+    device.homey.setTimeout = fn => { assert.equal(run, undefined); run = fn; return 1; };
+    device.homey.clearTimeout = () => { run = undefined; };
+    state.mode = 'Door Unsecured';
+    await device.onInit();
+    const emit = () => events.emit('report', {name: name + '_REPORT'}, {});
+    emit();
+    emit();
+    assert.equal(state.values.yrm_secured, false);
+    state.mode = 'Door Secured';
+    await run();
+    run = undefined;
+    assert.equal(state.values.yrm_secured, true);
+    assert.equal(state.reads, 2);
+    assert.deepEqual(state.writes, []);
+    emit();
+    device.onDeleted();
+    assert.equal(run, undefined);
+    assert.equal(events.listenerCount('report'), 0);
+  }
+});

@@ -19,7 +19,7 @@ fs.renameSync(path.join(dir, 'device.js'), path.join(dir, 'base-device.js'));
 fs.copyFileSync(path.join(__dirname, 'observer-session.js'), path.join(dir, 'device.js'));
 driver.capabilities = ['yrm_secured', 'measure_battery', 'alarm_battery'];
 const observer = {
-  id: 'local.yrm276.observer', version: '0.1.6', sdk: 3, compatibility: '>=5.0.0',
+  id: 'local.yrm276.observer', version: '0.1.7', sdk: 3, compatibility: '>=5.0.0',
   name: {en: 'YRM276 Observer'}, description: {en: 'Read secure lock and battery reports'},
   category: 'security', author: {name: 'YRM276 test build'}, images: app.images,
   capabilities: {

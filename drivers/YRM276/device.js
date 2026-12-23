@@ -36,6 +36,34 @@ class YRM276 extends Homey.Device {
       return this.updateLock(report);
     };
 
+    // Yale can announce a manual change through Notification V4 (0x71).
+    // Use the event only to request current state. Never infer a position
+    // from a keypad event or store the notification's user data.
+    let timer;
+    const scheduleRead = () => {
+      if (timer !== undefined || !this.secure()) return;
+      timer = this.homey.setTimeout(async () => {
+        timer = undefined;
+        if (!this.secure()) return;
+        try {
+          await refresh();
+        } catch {
+          await this.setUnavailable('No confirmed lock report after notification');
+        }
+      }, 750);
+    };
+    for (const cc of new Set([classes.COMMAND_CLASS_NOTIFICATION, classes.COMMAND_CLASS_ALARM])) {
+      if (!cc) continue;
+      const changed = command => {
+        if (['NOTIFICATION_REPORT', 'ALARM_REPORT'].includes(command.name)) scheduleRead();
+      };
+      cc.on('report', changed);
+      this.listeners.push(() => cc.removeListener('report', changed));
+    }
+    this.listeners.push(() => {
+      if (timer !== undefined) this.homey.clearTimeout(timer);
+    });
+
     // The observation build has no writable capability or command listener.
     if (this.statusCapability === 'locked') {
       this.registerCapabilityListener('locked', async value => {
