@@ -8,6 +8,7 @@
     "en": "Adds support for Yale Digital Locks"
   },
   "category": "security",
+  "brandColor": "#404040",
   "version": "1.3.0",
   "compatibility": ">=5.0.0",
   "author": {
@@ -1053,6 +1054,58 @@
           ]
         }
       ]
+    },
+    {
+      "id": "YRM276",
+      "class": "lock",
+      "name": {
+        "en": "Yale Assure Lock for Andersen Doors YRM276"
+      },
+      "capabilities": [
+        "locked",
+        "measure_battery",
+        "alarm_battery"
+      ],
+      "images": {
+        "large": "/drivers/YRM276/assets/images/large.jpg",
+        "small": "/drivers/YRM276/assets/images/small.jpg"
+      },
+      "zwave": {
+        "manufacturerId": [
+          297
+        ],
+        "productTypeId": [
+          32788
+        ],
+        "productId": [
+          5632
+        ],
+        "requireSecure": true,
+        "learnmode": {
+          "image": "/drivers/YRM276/assets/learnmode.svg",
+          "instruction": {
+            "en": "Enter your master PIN and key in COG, followed by 7 COG and 1 COG."
+          }
+        },
+        "unlearnmode": {
+          "image": "/drivers/YRM276/assets/learnmode.svg",
+          "instruction": {
+            "en": "Enter your master PIN and key in COG, followed by 7 COG and 3 COG."
+          }
+        },
+        "associationGroups": [
+          1
+        ],
+        "associationGroupsOptions": {}
+      },
+      "energy": {
+        "batteries": [
+          "AA",
+          "AA",
+          "AA",
+          "AA"
+        ]
+      }
     }
   ]
 }
