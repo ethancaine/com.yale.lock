@@ -45,7 +45,7 @@ test('exact secure fingerprint and no inherited parameter writes', () => {
 });
 
 test('no connection or commands for insecure or unknown status', async () => {
-  for (const status of ['No', '', null, 'unknown', 'false']) {
+  for (const status of ['No', 'Yes', 'Security S0 failed', '', null, 'unknown', 'false']) {
     const {device, state} = fixture(status, false);
     await device.onInit();
     assert.equal(state.available, false);
@@ -72,7 +72,7 @@ test('observer reports battery and lock without registering commands', async () 
 });
 
 test('unknown mode never turns into an unlock', async () => {
-  const {device, state} = fixture('Yes', false);
+  const {device, state} = fixture('Security S0', false);
   state.mode = 'Unknown';
   await device.onInit();
   assert.equal(state.available, false);
@@ -90,7 +90,7 @@ test('command requires matching readback and never retries', async () => {
 });
 
 test('successful readback and loss of secure status', async () => {
-  const {device, state} = fixture('Yes', false);
+  const {device, state} = fixture('Security S0', false);
   await device.onInit();
   state.mode = 'Door Unsecured';
   await state.command(false);
@@ -98,4 +98,50 @@ test('successful readback and loss of secure status', async () => {
   state.secure = 'No';
   await assert.rejects(state.command(true));
   assert.deepEqual(state.writes, ['Door Unsecured']);
+});
+
+test('Homey Security S0 label enables read-only status without lock commands', async () => {
+  const {device, state} = fixture('Security S0');
+  await device.onInit();
+  assert.equal(state.available, true);
+  assert.equal(state.values.yrm_secured, true);
+  assert.equal(state.command, undefined);
+  assert.deepEqual(state.writes, []);
+});
+
+test('observer accepts only its current node session and never writable capabilities', async () => {
+  const session = {};
+  vm.runInNewContext(fs.readFileSync(require.resolve('../tools/observer-session'), 'utf8'),
+    {module: session, require: name => name === 'crypto' ? require('node:crypto') : mod.exports});
+  const settings = new EventEmitter();
+  const values = new Map();
+  settings.get = k => values.get(k);
+  settings.set = (k, v) => { values.set(k, v); settings.emit('set', k); };
+  const start = async observer => {
+    const {device, state} = fixture(null, observer);
+    const reader = Object.assign(new session.exports(), device);
+    reader.homey.settings = settings;
+    const getNode = reader.homey.zwave.getNode;
+    reader.homey.zwave.getNode = async () => ({...await getNode(), nodeId: 8});
+    await reader.onInit();
+    return {reader, state};
+  };
+  const first = await start(true);
+  const previous = settings.get('pending_8');
+  first.reader.onDeleted();
+  const {reader, state} = await start(true);
+  settings.set('check_8', previous);
+  settings.set('check_9', settings.get('pending_8'));
+  assert.equal(state.reads, 0);
+  settings.set('check_8', settings.get('pending_8'));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(state.reads, 1);
+  assert.equal(state.available, true);
+  assert.equal(state.command, undefined);
+  reader.onDeleted();
+  assert.equal(reader.secure(), false);
+  const writable = await start(false);
+  settings.set('check_8', settings.get('pending_8'));
+  assert.equal(writable.state.reads, 0);
+  assert.equal(writable.state.available, false);
 });

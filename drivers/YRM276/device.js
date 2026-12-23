@@ -5,7 +5,7 @@ const Homey = require('homey');
 class YRM276 extends Homey.Device {
   secure() {
     // Homey reports the inclusion status as a device setting. Never trust truthy "No".
-    return ['yes', 's0', 'security 0'].includes(String(this.getSetting('zw_secure')).trim().toLowerCase());
+    return ['security s0', 's0', 'security 0'].includes(String(this.getSetting('zw_secure')).trim().toLowerCase());
   }
 
   async onInit() {
